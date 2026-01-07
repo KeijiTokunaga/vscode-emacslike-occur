@@ -2,7 +2,7 @@
 
 import * as vscode from "vscode";
 import { getEditor, occurType } from "./util";
-import { networkInterfaces, tmpdir } from "os";
+import { tmpdir } from "os";
 import { promises as fs } from "fs";
 
 export let targetBuffer: vscode.TextEditor;
@@ -25,12 +25,12 @@ export async function activate(context: vscode.ExtensionContext) {
       light: {
         // this color will be used in light color themes
         borderColor: "darkblue",
-        backgroundColor: "FF000055",
+        backgroundColor: "#FF000055",
       },
       dark: {
         // this color will be used in dark color themes
         borderColor: "lightblue",
-        backgroundColor: "FF000055",
+        backgroundColor: "#FF000055",
       },
     });
 
@@ -43,7 +43,9 @@ export async function activate(context: vscode.ExtensionContext) {
       .filter((name) => /vscode-external-process-editor-occur.+/.test(name))
       .map((f) => {
         console.log(f);
-        fs.unlink(basePath + f);
+        fs.unlink(basePath + f).catch((err) => {
+          console.error('Failed to delete temporary file:', err);
+        });
       });
 
     const what = await vscode.window.showInputBox({
@@ -59,7 +61,15 @@ export async function activate(context: vscode.ExtensionContext) {
         //filePathEditor = filePathEditor + "." + suffix[0];
         filePathEditor = filePathEditor + ".txt";
       }
-      const regexp = new RegExp(what);
+
+      let regexp: RegExp;
+      try {
+        regexp = new RegExp(what);
+      } catch (error) {
+        vscode.window.showErrorMessage('Invalid regular expression: ' + what);
+        return;
+      }
+
       const lines = targetBuffer.document.getText().split("\n");
       lines.map((x, index) => {
         const found = x.match(regexp);
@@ -115,9 +125,6 @@ export async function activate(context: vscode.ExtensionContext) {
       occurType(vscode.window.activeTextEditor,'p');
     }
   });
-
-
-  emacs-mcx.previousLine
 
   register('occurType.curDown', () => {
     console.log('occurType.curDown');

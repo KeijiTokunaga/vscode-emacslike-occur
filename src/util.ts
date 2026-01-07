@@ -51,7 +51,8 @@ export const jumpCursor = (
   }
 
   const anchor = new vscode.Position(line, charactor);
-  const active = new vscode.Position(line, 1000);
+  const lineLength = editor.document.lineAt(line).text.length;
+  const active = new vscode.Position(line, lineLength);
   const decoration = { range: new vscode.Range(anchor, active)};
   editor.setDecorations(selectDecorationType,[decoration]);
 
