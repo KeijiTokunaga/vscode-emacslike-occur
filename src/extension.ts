@@ -61,7 +61,6 @@ export async function activate(context: vscode.ExtensionContext) {
 
     if (what) {
       // occur結果の作成
-      let matchlines: string = "";
       targetBuffer = getEditor();
       let suffix = targetBuffer.document.uri.fsPath.match(/[^.]+$/);
       if (suffix !== null) {
