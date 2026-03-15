@@ -4,6 +4,7 @@ import * as vscode from "vscode";
 import { getEditor, occurType } from "./util";
 import { networkInterfaces, tmpdir } from "os";
 import { promises as fs } from "fs";
+import { generateOccurLines } from "./logic";
 
 export let targetBuffer: vscode.TextEditor;
 export let occurBuffer: vscode.TextEditor;
@@ -15,6 +16,12 @@ export async function activate(context: vscode.ExtensionContext) {
   const register = (key: string, handler: (...args: any[]) => void) => {
     context.subscriptions.push(vscode.commands.registerCommand(key, handler));
   };
+
+  vscode.workspace.onDidCloseTextDocument((doc) => {
+    if (occurBuffer && doc === occurBuffer.document) {
+      vscode.commands.executeCommand("setContext", "emacslike.occurActive", false);
+    }
+  });
 
   // occur動作
   register("emacslike.occur", async () => {
@@ -39,12 +46,14 @@ export async function activate(context: vscode.ExtensionContext) {
     let filePathEditor = basePath + fileNameEditor; //テンポラリファイルパス
 
     let files = await fs.readdir(basePath);
-    files
-      .filter((name) => /vscode-external-process-editor-occur.+/.test(name))
-      .map((f) => {
-        console.log(f);
-        fs.unlink(basePath + f);
-      });
+    await Promise.all(
+      files
+        .filter((name) => /vscode-external-process-editor-occur.+/.test(name))
+        .map(async (f) => {
+          console.log(f);
+          await fs.unlink(basePath + f);
+        })
+    );
 
     const what = await vscode.window.showInputBox({
       placeHolder: "List lines matching regexp:",
@@ -59,14 +68,7 @@ export async function activate(context: vscode.ExtensionContext) {
         //filePathEditor = filePathEditor + "." + suffix[0];
         filePathEditor = filePathEditor + ".txt";
       }
-      const regexp = new RegExp(what);
-      const lines = targetBuffer.document.getText().split("\n");
-      lines.map((x, index) => {
-        const found = x.match(regexp);
-        if (found) {
-          matchlines += `${index + 1}:${found.input}\n`;
-        }
-      });
+      const matchlines = generateOccurLines(targetBuffer.document.getText(), what);
 
       // occur結果用のウィンドウ操作
       await vscode.commands.executeCommand("workbench.action.splitEditorDown");
@@ -82,6 +84,7 @@ export async function activate(context: vscode.ExtensionContext) {
       );
 
       occurBuffer = getEditor();
+      await vscode.commands.executeCommand("setContext", "emacslike.occurActive", true);
 
       // occurのキーワードを目立たせる
       const regEx = new RegExp(what, "g");
@@ -116,21 +119,14 @@ export async function activate(context: vscode.ExtensionContext) {
     }
   });
 
-
-  emacs-mcx.previousLine
-
   register('occurType.curDown', () => {
     console.log('occurType.curDown');
     if (!vscode.window.activeTextEditor) {
       return;
     }
-    if (vscode.window.activeTextEditor !== occurBuffer) {
-      // 通常のVSCodeの入力処理
-      vscode.commands.executeCommand("emacs-mcx.nextLine");
-      return;
-    }
+    if (vscode.window.activeTextEditor === occurBuffer) {
       occurType(vscode.window.activeTextEditor,'n');
-
+    }
   });
 
   // キーハンドリング(occurバッファとそれ以外)

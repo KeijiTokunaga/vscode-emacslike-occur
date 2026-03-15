@@ -14,20 +14,15 @@ export const occurType = async (editor: vscode.TextEditor, text: string) => {
   let lineContent;
 
   if (text === "n" || text === "j") {
-    moveCursor({ to: "down" });
+    await moveCursor({ to: "down" });
     let pos = occurBuffer.selection.active;
-    if (pos.line + 1 === occurBuffer.document.lineCount) {
-      return;
-    }
-    lineContent = occurBuffer.document.lineAt(pos.line + 1).text;
+    lineContent = occurBuffer.document.lineAt(pos.line).text;
   } else if (text === "p" || text === "k") {
-    moveCursor({ to: "up" });
+    await moveCursor({ to: "up" });
     let pos = occurBuffer.selection.active;
-    if (pos.line === 0) {
-      return;
-    }
-    lineContent = occurBuffer.document.lineAt(pos.line - 1).text;
+    lineContent = occurBuffer.document.lineAt(pos.line).text;
   } else if (text === "\n" || text === "q") {
+    await vscode.commands.executeCommand("setContext", "emacslike.occurActive", false);
     await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
     selectDecorationType.dispose();
   }
